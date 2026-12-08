@@ -1,4 +1,4 @@
-import { FIELDS, mapColumns, toSales, WINDOWS, windowRange, summarise, topWithOther, ago, parseSheetLink, demoHistory, demoTick } from './logic.js';
+import { FIELDS, mapColumns, toSales, WINDOWS, windowRange, summarise, topWithOther, ago, parseSheetLink, demoHistory, demoTick, heatmap, targetProgress, insights } from './logic.js';
 import { readSheet } from './source.js';
 
 const $ = id => document.getElementById(id);
@@ -7,7 +7,7 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const KEY = 'live-sales-board:v1';
 
 // ---------- settings that are remembered on this device ----------
-const settings = { name: 'Live Sales Board', currency: 'AED', window: '24h', every: 30, sheet: null, map: null, heads: '' };
+const settings = { name: 'Live Sales Board', currency: 'AED', window: '24h', every: 30, sheet: null, map: null, heads: '', target: null };
 try { Object.assign(settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }
 const remember = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) { /* still works for this visit */ } };
 // a board can be opened on another screen from its address: ...#sheet=<id>&gid=<tab>
@@ -63,6 +63,18 @@ function drawCharts(x, range) {
     yAxis: { type: 'category', data: outs.map(o => (o.key.length > 18 ? o.key.slice(0, 17) + '…' : o.key)), axisLabel: { color: t.text2 }, axisLine: { lineStyle: { color: t.line } }, axisTick: { show: false } },
     series: [{ type: 'bar', data: outs.map(o => ({ value: Math.round(o.value), itemStyle: { color: o.other ? t.muted : S[0] } })), barMaxWidth: 20, itemStyle: { borderRadius: [0, 4, 4, 0] }, label: { show: true, position: 'right', color: t.text, formatter: p => short(p.value) } }] }, true);
 }
+function drawHeat(hm) {
+  const t = { text: css('--text'), text2: css('--text-2'), line: css('--line'), raised: css('--raised'), page: css('--page') };
+  const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], data = [];
+  hm.grid.forEach((row, d) => row.forEach((v, h) => data.push([h, 6 - d, Math.round(v)])));
+  chart('chart-heat').setOption({ backgroundColor: 'transparent', textStyle: { fontFamily: 'inherit' }, animation: false,
+    grid: { left: 6, right: 10, top: 6, bottom: 4, containLabel: true },
+    tooltip: { backgroundColor: t.raised, borderColor: t.line, textStyle: { color: t.text, fontSize: 12.5 }, confine: true, formatter: p => `${days[6 - p.value[1]]} ${String(p.value[0]).padStart(2, '0')}:00<br><b>${money(p.value[2])}</b> over 4 weeks` },
+    xAxis: { type: 'category', data: Array.from({ length: 24 }, (_, h) => String(h).padStart(2, '0')), axisLabel: { color: t.text2, interval: window.innerWidth < 700 ? 2 : 0 }, axisLine: { show: false }, axisTick: { show: false }, splitArea: { show: false } },
+    yAxis: { type: 'category', data: [...days].reverse(), axisLabel: { color: t.text2 }, axisLine: { show: false }, axisTick: { show: false } },
+    visualMap: { show: false, min: 0, max: Math.max(1, hm.max), inRange: { color: ['#161616', '#3d4700', '#8fa600', '#DCFF00'] } },
+    series: [{ type: 'heatmap', data, itemStyle: { borderColor: css('--surface'), borderWidth: 2, borderRadius: 3 }, emphasis: { itemStyle: { borderColor: '#fff', borderWidth: 1 } } }] }, true);
+}
 window.addEventListener('resize', () => { for (const c of Object.values(charts)) c.resize(); });
 
 // ---------- the page ----------
@@ -113,7 +125,32 @@ function render() {
   $('outlet-note').textContent = x.outlets.length > 8 ? `largest 7 of ${x.outlets.length}` : '';
   drawCharts(x, range);
 
+  // ----- target, plain-language notes, busiest hours
+  const hm = heatmap(state.sales, now, state.filters);
+  const daily = settings.target === null ? (state.demo ? 12000 : 0) : settings.target;
+  const tp = targetProgress(daily, settings.window, x.kpis.revenue.value, now, hm.byHour);
+  $('target').hidden = !tp;
+  if (tp) {
+    $('target-title').textContent = `Target for ${settings.window === 'today' ? 'today' : label.toLowerCase()}: ${money(tp.goal)}`;
+    $('target-pct').textContent = `${Math.round(tp.share * 100)}%`;
+    $('target-fill').style.width = `${Math.min(100, tp.share * 100)}%`;
+    $('target-bar').setAttribute('aria-label', `${Math.round(tp.share * 100)}% of target`);
+    const mark = tp.projected !== null && tp.projected < tp.goal * 1.5;
+    $('target-mark').hidden = !mark; if (mark) $('target-mark').style.left = `${Math.min(100, (tp.projected / tp.goal) * 100)}%`;
+    $('target-note').textContent = tp.share >= 1 ? `Met, with ${money(tp.revenue - tp.goal)} over.` : `${money(tp.revenue)} so far, ${money(tp.left)} to go.` + (tp.projected !== null ? ` The white line is where today is heading at the usual pace: about ${money(tp.projected)}.` : '');
+  }
+  if (document.activeElement !== $('target-input')) $('target-input').value = daily || '';
+  $('insights').replaceChildren(...insights(x, range, { money, label: label.toLowerCase(), stampHour: t => (range.step < 24 * 3600e3 ? stamp(t, range.step) : new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })), target: tp }).map(i => el('li', { className: i.tone, textContent: i.text })));
+  drawHeat(hm);
+
   const total = x.kpis.revenue.value || 1;
+  $('table-products').replaceChildren(...(x.products.length ? [el('thead', {}, el('tr', {}, el('th', { textContent: 'Product' }), el('th', { className: 'num', textContent: 'Revenue' }), el('th', { className: 'num', textContent: 'Units' }))),
+    el('tbody', {}, ...x.products.slice(0, 12).map(g => el('tr', {}, el('td', { textContent: g.key }), el('td', { className: 'num', textContent: money(g.value) }), el('td', { className: 'num', textContent: whole(g.units) }))))]
+    : [el('tbody', {}, el('tr', {}, el('td', { className: 'empty', textContent: state.sales.some(s => s.product) ? 'No product sales in this period.' : 'Add a "Product" column to the sheet to see the best sellers here.' })))]));
+  const topStaff = x.staff.slice(0, 8), best = topStaff.length ? topStaff[0].value : 1;
+  $('rank-staff').replaceChildren(...(topStaff.length ? topStaff.map(g => { const bar = el('i'); bar.style.width = `${Math.max(1, (g.value / best) * 100)}%`; return el('div', { className: 'rank__row' }, el('span', { className: 'rank__name', textContent: g.key, title: g.key }), el('span', { className: 'rank__value', textContent: money(g.value) }), el('div', { className: 'rank__bar' }, bar)); })
+    : [el('p', { className: 'empty', textContent: state.sales.some(s => s.staff) ? 'No staff sales in this period.' : 'Add a "Sold By" column to the sheet to rank staff here.' })]));
+  state.view = { x, range, label, tp };
   $('table-cats').replaceChildren(el('thead', {}, el('tr', {}, el('th', { textContent: 'Category' }), el('th', { className: 'num', textContent: 'Revenue' }), el('th', { className: 'num', textContent: 'Share' }), el('th', { className: 'num', textContent: 'Units' }))),
     el('tbody', {}, ...(x.categories.length ? x.categories.slice(0, 30).map(g => el('tr', {}, el('td', { textContent: g.key }), el('td', { className: 'num', textContent: money(g.value) }), el('td', { className: 'num', textContent: (g.value / total * 100).toFixed(1) + '%' }), el('td', { className: 'num', textContent: whole(g.units) })))
       : [el('tr', {}, el('td', { colSpan: 4, className: 'empty', textContent: `No sales in ${label.toLowerCase()} for these filters.` }))])));
@@ -177,6 +214,18 @@ $('every').value = String(settings.every);
 $('every').addEventListener('change', () => { settings.every = Number($('every').value); remember(); schedule(); drawStatus(); });
 $('name').addEventListener('blur', () => { settings.name = $('name').textContent.trim() || 'Live Sales Board'; remember(); render(); });
 $('name').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('name').blur(); } });
+$('target-input').addEventListener('change', () => { const v = Number($('target-input').value); settings.target = Number.isFinite(v) && v > 0 ? v : 0; remember(); render(); });
+$('btn-print').addEventListener('click', () => window.print());
+$('btn-csv').addEventListener('click', () => {
+  const v = state.view; if (!v) return;
+  const q = t => { const s = String(t); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }, r2 = n => Math.round(n * 100) / 100;
+  const rows = [[settings.name], ['Period', v.label], ['Made at', new Date().toLocaleString('en-GB')], ['Currency', settings.currency], [], ['Figure', 'This period', 'Period before', 'Change %']];
+  for (const [k, name] of TILES) { const kp = v.x.kpis[k]; rows.push([name, r2(kp.value), kp.before === null ? '' : r2(kp.before), kp.change === null ? '' : r2(kp.change * 100)]); }
+  if (v.tp) rows.push([], ['Target', r2(v.tp.goal)], ['Reached %', r2(v.tp.share * 100)]);
+  for (const [title, list] of [['Category', v.x.categories], ['Outlet', v.x.outlets], ['Product', v.x.products], ['Sold by', v.x.staff]]) if (list.length) rows.push([], [title, 'Revenue', 'Units', 'Sale lines'], ...list.map(g => [g.key, r2(g.value), g.units, g.count]));
+  const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' })), download: `sales-summary-${new Date().toISOString().slice(0, 10)}.csv` });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+});
 $('btn-side').addEventListener('click', () => { $('side').classList.toggle('is-open'); for (const c of Object.values(charts)) c.resize(); });
 $('btn-full').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); });
 document.addEventListener('fullscreenchange', () => { $('btn-full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; setTimeout(() => { for (const c of Object.values(charts)) c.resize(); }, 60); });

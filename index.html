@@ -19,8 +19,11 @@
       <div class="field"><span>Category</span><div id="f-category" class="chips"></div></div>
       <div class="field"><span>Outlet</span><div id="f-outlet" class="chips"></div></div>
       <label class="field">Check for new sales every <select id="every"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></label>
+      <label class="field">Daily revenue target <input type="number" id="target-input" min="0" step="100" inputmode="numeric" placeholder="For example 12000"></label>
       <button class="btn btn--primary" id="btn-source">Connect a Google Sheet</button>
       <button class="btn" id="btn-full">Full screen</button>
+      <button class="btn" id="btn-csv">Download summary</button>
+      <button class="btn" id="btn-print">Print or save as PDF</button>
       <p class="muted small" id="source-note"></p>
     </aside>
 
@@ -42,17 +45,32 @@
       <section class="card" aria-labelledby="kf">
         <div class="card__head"><h2 id="kf">Key figures</h2><span class="muted small" id="kf-note"></span></div>
         <div class="tiles" id="tiles"></div>
+        <div class="target" id="target" hidden><div class="target__head"><span id="target-title"></span><strong id="target-pct"></strong></div><div class="target__bar" role="img" id="target-bar"><i id="target-fill"></i><b id="target-mark" hidden></b></div><p class="muted small" id="target-note"></p></div>
       </section>
 
       <div class="divider" aria-hidden="true"></div>
       <div class="grid">
         <section class="card card--wide"><div class="card__head"><h2>Revenue over time</h2><span class="muted small" id="trend-note"></span></div><div class="legend" id="trend-legend"></div><div class="plot" id="chart-revenue"></div>
           <div class="card__head card__head--sub"><h3>Orders over time</h3></div><div class="plot plot--short" id="chart-orders"></div></section>
+        <section class="card"><div class="card__head"><h2>What is happening</h2><span class="muted small">worked out from the numbers</span></div><ul class="insights" id="insights"></ul></section>
         <section class="card"><div class="card__head"><h2>Revenue share by category</h2><span class="muted small" id="share-note"></span></div><div class="plot" id="chart-share"></div></section>
+        <section class="card card--wide"><div class="card__head"><h2>Busiest hours</h2><span class="muted small" id="heat-note">revenue by weekday and hour, last 4 weeks</span></div><div class="plot plot--heat" id="chart-heat"></div></section>
         <section class="card"><div class="card__head"><h2>Revenue by outlet</h2><span class="muted small" id="outlet-note"></span></div><div class="plot" id="chart-outlets"></div></section>
         <section class="card"><div class="card__head"><h2>Categories</h2><span class="muted small">this period</span></div><div class="tablewrap"><table id="table-cats"></table></div></section>
-        <section class="card"><div class="card__head"><h2>Latest sales</h2><span class="muted small">newest first</span></div><ul class="feed" id="feed"></ul></section>
+        <section class="card"><div class="card__head"><h2>Top products</h2><span class="muted small">this period</span></div><div class="tablewrap"><table id="table-products"></table></div></section>
+        <section class="card"><div class="card__head"><h2>Top sellers</h2><span class="muted small">staff, this period</span></div><div class="rank" id="rank-staff"></div></section>
+        <section class="card card--wide"><div class="card__head"><h2>Latest sales</h2><span class="muted small">newest first</span></div><ul class="feed" id="feed"></ul></section>
       </div>
+      <div class="divider" aria-hidden="true"></div>
+      <section class="card how" aria-labelledby="how-h">
+        <div class="card__head"><h2 id="how-h">How it works</h2></div>
+        <ol class="steps">
+          <li><span><strong>Sales go into a Google Sheet.</strong> One row per sale: when, what, where, how much. Staff type it in, or a till or form adds rows.</span></li>
+          <li><span><strong>The board reads the sheet on a timer.</strong> Every 15 seconds to 5 minutes it fetches the sheet from Google and redraws. Nobody uploads anything.</span></li>
+          <li><span><strong>Every number is compared with the period before.</strong> Today against yesterday at the same time, this week against last week.</span></li>
+          <li><span><strong>It points at what needs a look.</strong> An outlet that has gone quiet, a category that dropped, whether today is on pace for its target.</span></li>
+        </ol>
+      </section>
       <footer class="foot muted small">Built by Roystan Passanha. The sheet is read by your own browser, straight from Google. <a href="https://github.com/Roystan-passanha/live-sales-board">Source code</a></footer>
     </main>
   </div>

@@ -108,3 +108,27 @@ dialog::backdrop { background: rgba(3, 7, 12, 0.7); }
 .eyebrow { font-size: 12px; letter-spacing: 0.26em; font-weight: 600; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
 .side .btn { width: 100%; }
 dialog { border-radius: 14px; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6); }
+.target { margin-top: 14px; background: var(--raised); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
+.target__head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+.target__head strong { font-variant-numeric: tabular-nums; }
+.target__bar { position: relative; height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.09); }
+.target__bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); max-width: 100%; transition: width 0.4s; }
+.target__bar b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; border-radius: 2px; }
+.insights { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.insights li { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: 11px; align-items: start; line-height: 1.45; }
+.insights li::before { content: ""; width: 9px; height: 9px; border-radius: 50%; margin-top: 7px; background: var(--text-2); }
+.insights li.good::before { background: var(--up); } .insights li.bad::before { background: var(--down); }
+.plot--heat { height: 250px; }
+.rank { display: grid; gap: 9px; max-height: 300px; overflow: auto; }
+.rank__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; font-size: 14px; }
+.rank__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rank__value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rank__bar { grid-column: 1 / -1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); }
+.rank__bar i { display: block; height: 100%; border-radius: 3px; background: var(--accent); min-width: 2px; }
+.how .steps { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 22px; }
+.how .steps strong { display: block; color: #fff; margin-bottom: 2px; }
+@media print {
+  .side, #btn-side, .foot, .banner, .how, .divider { display: none !important; }
+  .shell { grid-template-columns: minmax(0, 1fr); } .main { padding: 0; }
+  body, .card, .tile { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card { break-inside: avoid; } .feed, .tablewrap, .rank { max-height: none; overflow: visible; }
+}
