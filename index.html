@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Sales Board</title>
+  <meta name="description" content="A live retail sales dashboard that reads your Google Sheet and refreshes on its own. Free, no sign-up.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%23111111'/><path d='M8 36h12l6-16 10 28 7-18 4 6h9' stroke='%23DCFF00' stroke-width='5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <aside class="side" id="side">
+      <h2>Controls</h2>
+      <label class="field">Time window <select id="window"></select></label>
+      <div class="field"><span>Category</span><div id="f-category" class="chips"></div></div>
+      <div class="field"><span>Outlet</span><div id="f-outlet" class="chips"></div></div>
+      <label class="field">Check for new sales every <select id="every"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></label>
+      <button class="btn btn--primary" id="btn-source">Connect a Google Sheet</button>
+      <button class="btn" id="btn-full">Full screen</button>
+      <p class="muted small" id="source-note"></p>
+    </aside>
+
+    <main class="main">
+      <header class="head">
+        <div class="head__text">
+          <p class="eyebrow">Now live</p>
+          <h1 id="name" contenteditable="plaintext-only" spellcheck="false" title="Click to type your company name" aria-label="Company name"></h1>
+          <p class="muted" id="subtitle"></p>
+        </div>
+        <div class="head__right">
+          <button class="btn btn--small" id="btn-side" aria-controls="side">Controls</button>
+          <div class="live" id="live"><span class="live__dot" aria-hidden="true"></span><span id="live-text">Starting</span></div>
+        </div>
+      </header>
+      <p id="banner" class="banner" hidden></p>
+      <p id="error" class="error" role="alert" hidden></p>
+
+      <section class="card" aria-labelledby="kf">
+        <div class="card__head"><h2 id="kf">Key figures</h2><span class="muted small" id="kf-note"></span></div>
+        <div class="tiles" id="tiles"></div>
+      </section>
+
+      <div class="divider" aria-hidden="true"></div>
+      <div class="grid">
+        <section class="card card--wide"><div class="card__head"><h2>Revenue over time</h2><span class="muted small" id="trend-note"></span></div><div class="legend" id="trend-legend"></div><div class="plot" id="chart-revenue"></div>
+          <div class="card__head card__head--sub"><h3>Orders over time</h3></div><div class="plot plot--short" id="chart-orders"></div></section>
+        <section class="card"><div class="card__head"><h2>Revenue share by category</h2><span class="muted small" id="share-note"></span></div><div class="plot" id="chart-share"></div></section>
+        <section class="card"><div class="card__head"><h2>Revenue by outlet</h2><span class="muted small" id="outlet-note"></span></div><div class="plot" id="chart-outlets"></div></section>
+        <section class="card"><div class="card__head"><h2>Categories</h2><span class="muted small">this period</span></div><div class="tablewrap"><table id="table-cats"></table></div></section>
+        <section class="card"><div class="card__head"><h2>Latest sales</h2><span class="muted small">newest first</span></div><ul class="feed" id="feed"></ul></section>
+      </div>
+      <footer class="foot muted small">Built by Roystan Passanha. The sheet is read by your own browser, straight from Google. <a href="https://github.com/Roystan-passanha/live-sales-board">Source code</a></footer>
+    </main>
+  </div>
+
+  <dialog id="dlg" aria-labelledby="dlg-title">
+    <form method="dialog" id="dlg-form">
+      <div class="dlg__head"><h2 id="dlg-title">Connect a Google Sheet</h2><button class="btn btn--quiet" type="button" id="dlg-x">Close</button></div>
+      <div class="dlg__body">
+        <ol class="steps">
+          <li><span>Keep one row per sale in a Google Sheet, with headings in row 1. It needs a date or time column and an amount. Category, outlet, units and order number are optional.</span></li>
+          <li><span>In the sheet press <strong>Share</strong> and set General access to <strong>Anyone with the link</strong>, Viewer.</span></li>
+          <li><span>Copy the link from the address bar while that tab is open, and paste it here.</span></li>
+        </ol>
+        <label class="field">Google Sheet link <input type="url" id="sheet-link" placeholder="https://docs.google.com/spreadsheets/d/..." autocomplete="off"></label>
+        <p id="dlg-error" class="error" role="alert" hidden></p>
+        <div id="mapping" hidden>
+          <p class="muted small" id="map-note"></p>
+          <div class="mapgrid" id="map-fields"></div>
+        </div>
+        <label class="field">Currency shown before amounts <input type="text" id="currency" maxlength="6" placeholder="AED"></label>
+      </div>
+      <div class="dlg__foot">
+        <button class="btn" type="button" id="btn-demo">Use demo data</button>
+        <span class="spacer"></span>
+        <button class="btn" type="button" id="btn-read">Read the sheet</button>
+        <button class="btn btn--primary" type="button" id="btn-use" disabled>Show the dashboard</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="vendor/echarts.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

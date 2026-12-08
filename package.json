@@ -1,0 +1,8 @@
+{
+  "name": "live-sales-board",
+  "version": "1.0.0",
+  "description": "A live retail sales dashboard that reads a Google Sheet",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/*.test.js" }
+}
